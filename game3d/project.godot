@@ -1,0 +1,11 @@
+
+config_version=5
+
+[application]
+
+config/name="What Do You Do 3D"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

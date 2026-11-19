@@ -1,0 +1,125 @@
+
+[gd_scene load_steps=9 format=3]
+
+[sub_resource type="PlaneMesh" id="GrassMesh"]
+size = Vector2(100, 100)
+
+[sub_resource type="StandardMaterial3D" id="GrassMat"]
+albedo_color = Color(0.16, 0.48, 0.22, 1)
+
+[sub_resource type="PlaneMesh" id="DirtMesh"]
+size = Vector2(20, 20)
+
+[sub_resource type="StandardMaterial3D" id="DirtMat"]
+albedo_color = Color(0.62, 0.36, 0.18, 1)
+
+[sub_resource type="BoxMesh" id="BaseMesh"]
+size = Vector3(1, 0.15, 1)
+
+[sub_resource type="StandardMaterial3D" id="BaseMat"]
+albedo_color = Color(1, 1, 1, 1)
+
+[sub_resource type="CylinderMesh" id="MoundMesh"]
+top_radius = 1.2
+bottom_radius = 1.2
+height = 0.18
+
+[sub_resource type="StandardMaterial3D" id="MoundMat"]
+albedo_color = Color(0.72, 0.44, 0.24, 1)
+
+[node name="BaseballField" type="Node3D"]
+
+[node name="Grass" type="MeshInstance3D" parent="."]
+mesh = SubResource("GrassMesh")
+surface_material_override/0 = SubResource("GrassMat")
+
+[node name="DirtInfield" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.03, 0)
+rotation_degrees = Vector3(0, 45, 0)
+mesh = SubResource("DirtMesh")
+surface_material_override/0 = SubResource("DirtMat")
+
+[node name="HomePlate" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.11, 10)
+mesh = SubResource("BaseMesh")
+surface_material_override/0 = SubResource("BaseMat")
+
+[node name="FirstBase" type="MeshInstance3D" parent="."]
+position = Vector3(10, 0.11, 0)
+mesh = SubResource("BaseMesh")
+surface_material_override/0 = SubResource("BaseMat")
+
+[node name="SecondBase" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.11, -10)
+mesh = SubResource("BaseMesh")
+surface_material_override/0 = SubResource("BaseMat")
+
+[node name="ThirdBase" type="MeshInstance3D" parent="."]
+position = Vector3(-10, 0.11, 0)
+mesh = SubResource("BaseMesh")
+surface_material_override/0 = SubResource("BaseMat")
+
+[node name="PitchersMound" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.12, -4)
+mesh = SubResource("MoundMesh")
+surface_material_override/0 = SubResource("MoundMat")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-55, 25, 0)
+shadow_enabled = true
+
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(-10, 1.7, 0)
+rotation_degrees = Vector3(-8, -102, 0)
+fov = 90.0
+current = true
+
+
+[node name="Shortstop" type="Node3D" parent="."]
+position = Vector3(-4, 0, -2)
+
+[node name="Body" type="CSGCylinder3D" parent="Shortstop"]
+position = Vector3(0, 0.85, 0)
+radius = 0.35
+height = 1.3
+
+[node name="Head" type="CSGSphere3D" parent="Shortstop"]
+position = Vector3(0, 1.75, 0)
+radius = 0.3
+
+
+[node name="SecondBaseman" type="Node3D" parent="."]
+position = Vector3(4, 0, -5)
+
+[node name="Body" type="CSGCylinder3D" parent="SecondBaseman"]
+position = Vector3(0, 0.85, 0)
+radius = 0.35
+height = 1.3
+
+[node name="Head" type="CSGSphere3D" parent="SecondBaseman"]
+position = Vector3(0, 1.75, 0)
+radius = 0.3
+
+[node name="FirstBaseman" type="Node3D" parent="."]
+position = Vector3(9, 0, -1)
+
+[node name="Body" type="CSGCylinder3D" parent="FirstBaseman"]
+position = Vector3(0, 0.85, 0)
+radius = 0.35
+height = 1.3
+
+[node name="Head" type="CSGSphere3D" parent="FirstBaseman"]
+position = Vector3(0, 1.75, 0)
+radius = 0.3
+
+
+[node name="ThirdBaseman" type="Node3D" parent="."]
+position = Vector3(-10, 0, 0)
+
+[node name="CameraMount" type="Marker3D" parent="ThirdBaseman"]
+position = Vector3(0, 1.7, 0)
+
+
+
+
