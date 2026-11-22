@@ -35,7 +35,7 @@ private val Muted = Color(0xFFB6C7D8)
 private val Good = Color(0xFF83E5A8)
 private val Bad = Color(0xFFFFA4A4)
 
-private enum class Page { HOME, QUICK_GAME, SEASON_GAME, RESULTS, PLAYER, HELP }
+private enum class Page { HOME, QUICK_GAME, SEASON_GAME, RESULTS, PLAYER, HELP, FIELD_CHALLENGE }
 private enum class Mode { QUICK, SEASON }
 
 class MainActivity : ComponentActivity() {
@@ -166,6 +166,8 @@ private fun BaseballGame() {
                     Text("Position: $position     •     $xp XP", fontSize = 18.sp, color = TextWhite)
                     Text("Correct decisions: $correctTotal / $answeredTotal", color = Muted)
                 }
+
+                GameButton("PLAY THIRD BASE CHALLENGE") { page = Page.FIELD_CHALLENGE }
                 GameButton("⚡  QUICK PLAY  ·  5 CHALLENGES") { startGame(Mode.QUICK) }
                 GameButton("🏆  SEASON MODE  ·  ${seasonIndex}/6 GAMES") {
                     if (seasonIndex < 6) startGame(Mode.SEASON) else page = Page.RESULTS.also {
@@ -180,6 +182,10 @@ private fun BaseballGame() {
                 }
                 GameButton("👕  MY PLAYER", outlined = true) { page = Page.PLAYER }
                 GameButton("❔  HOW TO PLAY", outlined = true) { page = Page.HELP }
+            }
+
+            Page.FIELD_CHALLENGE -> {
+                InteractiveFieldChallenge()
             }
             Page.QUICK_GAME, Page.SEASON_GAME -> {
                 Text(if (mode == Mode.QUICK) "QUICK PLAY" else "SEASON · GAME ${seasonIndex + 1} OF 6",

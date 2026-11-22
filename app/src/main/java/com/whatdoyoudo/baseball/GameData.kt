@@ -31,14 +31,14 @@ val demoScenarios = listOf(
     ),
     GameScenario(
         2, "Force at Home", "Third base", 1, setOf(1, 2, 3),
-        "Bases loaded, one out. You field a sharp grounder near third. The runner from third is not fast and the catcher is ready at home. You have a clear, easy throw.",
+        "Bases loaded, one out. You field a sharp grounder near third. The catcher is ready at home, and you have an easy force out there. There is not enough time to turn a double play.",
 
         listOf("THROW TO 2ND", "THROW TO 1ST", "THROW HOME"),
 
-        0,
-        listOf("Correct! With the bases loaded, home is a force play. Your quick throw prevents a run.",
-            "Stepping on third can force the runner from second, but a run could score while you do it.",
-            "Holding the ball lets all runners advance safely."),
+        2,
+        listOf("A force at second could get an out, but the easy force at home prevents the runner from third from scoring. There is no time for a double play on this ball.",
+            "Throwing to first gets the batter out, but the runner from third can score. Take the sure force at home instead.",
+            "Correct! With the bases loaded, home is a force play. Your quick throw to the catcher prevents a run."),
         "A force at home exists when every base behind the runner is occupied. The best play still depends on timing.", "Force plays", 4
     ),
     GameScenario(
@@ -69,11 +69,11 @@ val demoScenarios = listOf(
         5, "Tag and Go", "Runner on third", 1, setOf(3),
         "You are on third with one out. A high fly ball is hit deep to right field. The outfielder settles under it. Your coach tells you to tag.",
 
-        listOf("TAG UP, THEN GO HOME", "RUN BEFORE THE CATCH", "RUN TOWARD 2ND"),
+        listOf("TAG UP, THEN GO HOME", "LEAVE BEFORE THE BALL IS TOUCHED", "RUN TOWARD 2ND"),
 
         0,
         listOf("Correct! Touch third until the catch is made, then sprint home on the coach's signal.",
-            "Leaving early risks an appeal out because you did not retouch third after the catch.",
+            "Leaving before the outfielder first touches the ball risks an appeal out if the ball is caught.",
             "Running toward second is the wrong direction and gives up the scoring opportunity."),
         "A runner can advance after a caught fly ball once the fielder first touches the ball; watch your coach and the throw.", "Baserunning", 4
     ),
