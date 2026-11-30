@@ -144,6 +144,25 @@ text = "2B
 "
 font_size = 160
 
+[node name="ThirdBaseman" type="Node3D" parent="." unique_id=1121018674]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -2)
+
+[node name="Body" type="CSGCylinder3D" parent="ThirdBaseman" unique_id=769534580]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+radius = 0.35
+height = 1.3
+
+[node name="Head" type="CSGSphere3D" parent="ThirdBaseman" unique_id=814905081]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
+radius = 0.3
+
+[node name="Label3D" type="Label3D" parent="ThirdBaseman" unique_id=216734396]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 0)
+billboard = 1
+text = "3B
+"
+font_size = 160
+
 [node name="FirstBaseman" type="Node3D" parent="." unique_id=854741358]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, -1)
 
@@ -156,10 +175,10 @@ height = 1.3
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 radius = 0.3
 
-[node name="ThirdBaseman" type="Node3D" parent="." unique_id=2003488722]
+[node name="ThirdBasemanOld" type="Node3D" parent="." unique_id=2003488722]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, 0)
 
-[node name="CameraMount" type="Marker3D" parent="ThirdBaseman" unique_id=826593853]
+[node name="CameraMount" type="Marker3D" parent="ThirdBasemanOld" unique_id=826593853]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
 
 [node name="Baseball" type="MeshInstance3D" parent="." unique_id=917405210]
@@ -183,6 +202,36 @@ grow_vertical = 0
 text = "throw to second
 "
 
+[node name="ThrowFirstButton" type="Button" parent="CanvasLayer" unique_id=796675303]
+custom_minimum_size = Vector2(220, 65)
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -110.0
+offset_top = -65.0
+offset_right = 110.0
+grow_horizontal = 2
+grow_vertical = 0
+text = "throw to First
+"
+
+[node name="NextPlayButton" type="Button" parent="CanvasLayer" unique_id=322537078]
+custom_minimum_size = Vector2(220, 65)
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -110.0
+offset_top = -65.0
+offset_right = 110.0
+grow_horizontal = 2
+grow_vertical = 0
+text = "Next Play
+"
+
 [node name="PlayResult" type="Label" parent="CanvasLayer" unique_id=1538839987]
 offset_left = 20.0
 offset_top = 40.0
@@ -191,3 +240,5 @@ offset_bottom = 63.0
 text = "Test Message"
 
 [connection signal="pressed" from="CanvasLayer/Button" to="." method="_on_button_pressed"]
+[connection signal="pressed" from="CanvasLayer/ThrowFirstButton" to="." method="_on_button_pressed"]
+[connection signal="pressed" from="CanvasLayer/NextPlayButton" to="." method="_on_button_pressed"]
