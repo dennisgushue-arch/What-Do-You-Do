@@ -1,5 +1,6 @@
+[gd_scene format=3 uid="uid://d3g6ttyq7gm10"]
 
-[gd_scene load_steps=9 format=3]
+[ext_resource type="Script" uid="uid://ckkxgcnm6ksfu" path="res://baseball_field.gd" id="1_la4p8"]
 
 [sub_resource type="PlaneMesh" id="GrassMesh"]
 size = Vector2(100, 100)
@@ -17,7 +18,16 @@ albedo_color = Color(0.62, 0.36, 0.18, 1)
 size = Vector3(1, 0.15, 1)
 
 [sub_resource type="StandardMaterial3D" id="BaseMat"]
-albedo_color = Color(1, 1, 1, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_la4p8"]
+albedo_color = Color(0.12156863, 0.2784314, 1, 1)
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_j5fn3"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ssnnm"]
+albedo_color = Color(0.87058824, 0.5137255, 0.30980393, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_erdlc"]
 
 [sub_resource type="CylinderMesh" id="MoundMesh"]
 top_radius = 1.2
@@ -27,99 +37,147 @@ height = 0.18
 [sub_resource type="StandardMaterial3D" id="MoundMat"]
 albedo_color = Color(0.72, 0.44, 0.24, 1)
 
-[node name="BaseballField" type="Node3D"]
+[sub_resource type="SphereMesh" id="SphereMesh_hyacy"]
 
-[node name="Grass" type="MeshInstance3D" parent="."]
+[node name="BaseballField" type="Node3D" unique_id=494490153]
+script = ExtResource("1_la4p8")
+
+[node name="Grass" type="MeshInstance3D" parent="." unique_id=1475987149]
 mesh = SubResource("GrassMesh")
 surface_material_override/0 = SubResource("GrassMat")
 
-[node name="DirtInfield" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.03, 0)
-rotation_degrees = Vector3(0, 45, 0)
+[node name="DirtInfield" type="MeshInstance3D" parent="." unique_id=398625193]
+transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, 0, 0.03, 0)
 mesh = SubResource("DirtMesh")
 surface_material_override/0 = SubResource("DirtMat")
 
-[node name="HomePlate" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.11, 10)
+[node name="HomePlate" type="MeshInstance3D" parent="." unique_id=1170227263]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.11, 10)
 mesh = SubResource("BaseMesh")
 surface_material_override/0 = SubResource("BaseMat")
 
-[node name="FirstBase" type="MeshInstance3D" parent="."]
-position = Vector3(10, 0.11, 0)
+[node name="FirstBase" type="MeshInstance3D" parent="." unique_id=875930908]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0.11, 0)
 mesh = SubResource("BaseMesh")
 surface_material_override/0 = SubResource("BaseMat")
 
-[node name="SecondBase" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.11, -10)
+[node name="RunnerOnFirst" type="MeshInstance3D" parent="." unique_id=712079729]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="RunnerOnFirst" unique_id=1249912280]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.16266727, 1.0714929, -0.08659148)
+material_override = SubResource("StandardMaterial3D_la4p8")
+mesh = SubResource("CapsuleMesh_j5fn3")
+
+[node name="head" type="MeshInstance3D" parent="RunnerOnFirst/MeshInstance3D" unique_id=1267385296]
+transform = Transform3D(0.6, 0, 0, 0, 0.6, 0, 0, 0, 0.6, 0, 1.8, 0)
+material_override = SubResource("StandardMaterial3D_ssnnm")
+mesh = SubResource("SphereMesh_erdlc")
+
+[node name="BatterRunner" type="MeshInstance3D" parent="." unique_id=1796837798]
+transform = Transform3D(-0.94832367, 0.31730458, 0, -0.31730458, -0.94832367, 0, 0, 0, 1, 0, 0, 10)
 mesh = SubResource("BaseMesh")
 surface_material_override/0 = SubResource("BaseMat")
 
-[node name="ThirdBase" type="MeshInstance3D" parent="."]
-position = Vector3(-10, 0.11, 0)
+[node name="SecondBase" type="MeshInstance3D" parent="." unique_id=1691994484]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.11, -5)
 mesh = SubResource("BaseMesh")
 surface_material_override/0 = SubResource("BaseMat")
 
-[node name="PitchersMound" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.12, -4)
+[node name="ThirdBase" type="MeshInstance3D" parent="." unique_id=1462548823]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0.11, 0)
+mesh = SubResource("BaseMesh")
+surface_material_override/0 = SubResource("BaseMat")
+
+[node name="PitchersMound" type="MeshInstance3D" parent="." unique_id=1633099896]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, -4)
 mesh = SubResource("MoundMesh")
 surface_material_override/0 = SubResource("MoundMat")
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-55, 25, 0)
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=275697043]
+transform = Transform3D(0.90630776, -0.34618863, 0.24240388, 0, 0.57357645, 0.81915206, -0.42261827, -0.74240386, 0.5198368, 0, 0, 0)
 shadow_enabled = true
 
-
-[node name="Camera3D" type="Camera3D" parent="."]
-position = Vector3(-10, 1.7, 0)
-rotation_degrees = Vector3(-8, -102, 0)
-fov = 90.0
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1184691148]
+transform = Transform3D(0.70710677, 0.09841024, -0.70022523, 0, 0.99026805, 0.1391731, 0.70710677, -0.09841024, 0.70022523, -15, 4, 0)
 current = true
+fov = 90.0
 
+[node name="Shortstop" type="Node3D" parent="." unique_id=140209628]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -2)
 
-[node name="Shortstop" type="Node3D" parent="."]
-position = Vector3(-4, 0, -2)
-
-[node name="Body" type="CSGCylinder3D" parent="Shortstop"]
-position = Vector3(0, 0.85, 0)
+[node name="Body" type="CSGCylinder3D" parent="Shortstop" unique_id=515323739]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
 radius = 0.35
 height = 1.3
 
-[node name="Head" type="CSGSphere3D" parent="Shortstop"]
-position = Vector3(0, 1.75, 0)
+[node name="Head" type="CSGSphere3D" parent="Shortstop" unique_id=1495265028]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 radius = 0.3
 
+[node name="SecondBaseman" type="Node3D" parent="." unique_id=483397343]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -5)
 
-[node name="SecondBaseman" type="Node3D" parent="."]
-position = Vector3(4, 0, -5)
-
-[node name="Body" type="CSGCylinder3D" parent="SecondBaseman"]
-position = Vector3(0, 0.85, 0)
+[node name="Body" type="CSGCylinder3D" parent="SecondBaseman" unique_id=546532949]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
 radius = 0.35
 height = 1.3
 
-[node name="Head" type="CSGSphere3D" parent="SecondBaseman"]
-position = Vector3(0, 1.75, 0)
+[node name="Head" type="CSGSphere3D" parent="SecondBaseman" unique_id=1527371538]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 radius = 0.3
 
-[node name="FirstBaseman" type="Node3D" parent="."]
-position = Vector3(9, 0, -1)
+[node name="Label3D" type="Label3D" parent="SecondBaseman" unique_id=1321175883]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 0)
+billboard = 1
+text = "2B
+"
+font_size = 160
 
-[node name="Body" type="CSGCylinder3D" parent="FirstBaseman"]
-position = Vector3(0, 0.85, 0)
+[node name="FirstBaseman" type="Node3D" parent="." unique_id=854741358]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, -1)
+
+[node name="Body" type="CSGCylinder3D" parent="FirstBaseman" unique_id=1401366262]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
 radius = 0.35
 height = 1.3
 
-[node name="Head" type="CSGSphere3D" parent="FirstBaseman"]
-position = Vector3(0, 1.75, 0)
+[node name="Head" type="CSGSphere3D" parent="FirstBaseman" unique_id=1160851065]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 radius = 0.3
 
+[node name="ThirdBaseman" type="Node3D" parent="." unique_id=2003488722]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, 0)
 
-[node name="ThirdBaseman" type="Node3D" parent="."]
-position = Vector3(-10, 0, 0)
+[node name="CameraMount" type="Marker3D" parent="ThirdBaseman" unique_id=826593853]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
 
-[node name="CameraMount" type="Marker3D" parent="ThirdBaseman"]
-position = Vector3(0, 1.7, 0)
+[node name="Baseball" type="MeshInstance3D" parent="." unique_id=917405210]
+transform = Transform3D(0.08, 0, 0, 0, 0.08, 0, 0, 0, 0.08, -9, 0.1, 0.5)
+mesh = SubResource("SphereMesh_hyacy")
 
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=243696228]
 
+[node name="Button" type="Button" parent="CanvasLayer" unique_id=1223451449]
+custom_minimum_size = Vector2(220, 65)
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -110.0
+offset_top = -65.0
+offset_right = 110.0
+grow_horizontal = 2
+grow_vertical = 0
+text = "throw to second
+"
 
+[node name="PlayResult" type="Label" parent="CanvasLayer" unique_id=1538839987]
+offset_left = 20.0
+offset_top = 40.0
+offset_right = 124.0
+offset_bottom = 63.0
+text = "Test Message"
 
+[connection signal="pressed" from="CanvasLayer/Button" to="." method="_on_button_pressed"]
