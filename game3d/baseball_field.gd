@@ -8,15 +8,25 @@ extends Node3D
 @onready var next_button: Button = $CanvasLayer/NextPlayButton
 
 var out_at_second = false
+var out_at_first = false
+var attempted_second = false
+var runner_arrived = false
+var batter_arrived = false
+var play_finished = false
 var play_stage = 0
+var starting_outs = 2
+
+var runner_movement: Tween
+var batter_movement: Tween
 
 
 func _ready() -> void:
+	starting_outs = int(get_tree().get_meta("starting_outs", 2))
+
 	play_result.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	play_result.position = Vector2(30, 40)
 	play_result.size = Vector2(600, 70)
 	play_result.visible = true
-	play_result.text = "GROUND BALL TO THIRD!"
 	play_result.add_theme_font_size_override("font_size", 28)
 
 	first_button.text = "THROW TO FIRST"
@@ -38,6 +48,7 @@ func _ready() -> void:
 
 	first_button.disabled = true
 	throw_button.disabled = true
+
 	next_button.text = "NEXT PLAY"
 	next_button.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	next_button.offset_left = 10
@@ -50,7 +61,6 @@ func _ready() -> void:
 	if next_button.pressed.is_connected(_on_first_button_pressed):
 		next_button.pressed.disconnect(_on_first_button_pressed)
 
-	
 	if next_button.pressed.is_connected(_on_button_pressed):
 		next_button.pressed.disconnect(_on_button_pressed)
 
@@ -66,10 +76,15 @@ func _ready() -> void:
 	if not throw_button.pressed.is_connected(_on_button_pressed):
 		throw_button.pressed.connect(_on_button_pressed)
 
-
 	$Camera3D.rotation_degrees = Vector3(-8, -135, 0)
 
 	baseball.position = Vector3(0, 0.2, 9)
+
+	play_result.text = str(starting_outs) + " OUTS | RUNNER ON FIRST"
+
+	await get_tree().create_timer(3.0).timeout
+
+	play_result.text = "GROUND BALL TO THIRD!"
 
 	var third_base_movement = create_tween()
 	third_base_movement.tween_property($ThirdBaseman, "position", Vector3(-9.5, 0, 0.5), 1.8)
@@ -78,11 +93,13 @@ func _ready() -> void:
 	movement.tween_property(baseball, "position", Vector3(-9, 0.2, 0.5), 2.0)
 	movement.tween_callback(_ball_reached_third)
 
-	var runner_movement = create_tween()
+	runner_movement = create_tween()
 	runner_movement.tween_property($RunnerOnFirst, "position", Vector3(0, 0, -10), 3.8)
+	runner_movement.finished.connect(_on_runner_reached_second)
 
-	var batter_movement = create_tween()
+	batter_movement = create_tween()
 	batter_movement.tween_property($BatterRunner, "position", Vector3(10, 0, 0), 4.5)
+	batter_movement.finished.connect(_on_batter_reached_first)
 
 	var cover_movement = create_tween()
 	cover_movement.tween_property($SecondBaseman, "position", Vector3(0, 0, -10), 1.8)
@@ -101,9 +118,46 @@ func _ball_reached_third() -> void:
 	play_result.text = "BALL FIELDED! WHAT DO YOU DO?"
 
 
-func _on_button_pressed() -> void:
-	if play_stage != 1:
+func _on_runner_reached_second() -> void:
+	runner_arrived = true
+	_check_for_automatic_finish()
+
+
+func _on_batter_reached_first() -> void:
+	batter_arrived = true
+	_check_for_automatic_finish()
+
+
+func _check_for_automatic_finish() -> void:
+	if play_finished:
 		return
+
+	if play_stage != 1 and play_stage != 2:
+		return
+
+	if not batter_arrived:
+		return
+
+	if not runner_arrived and not out_at_second:
+		return
+
+	if out_at_second:
+		_finish_play(
+			"OUT AT SECOND! SAFE AT FIRST!",
+			"You secured the lead runner. A quicker relay might have completed a double play."
+		)
+	else:
+		_finish_play(
+			"BOTH RUNNERS SAFE!",
+			"Make your decision before the ball is hit. Waiting too long allows the runners to reach their bases."
+		)
+
+
+func _on_button_pressed() -> void:
+	if play_stage != 1 or play_finished:
+		return
+
+	attempted_second = true
 
 	first_button.disabled = true
 	throw_button.disabled = true
@@ -116,6 +170,9 @@ func _on_button_pressed() -> void:
 
 
 func _on_first_button_pressed() -> void:
+	if play_finished:
+		return
+
 	if play_stage != 1 and play_stage != 2:
 		return
 
@@ -141,7 +198,10 @@ func _check_second_base_timing() -> void:
 	var fielder_distance = $SecondBaseman.position.distance_to(second_base)
 
 	if fielder_distance > 0.75:
-		play_result.text = "NO FIELDER COVERING SECOND!"
+		_finish_when_runners_resolved(
+			"NO FIELDER COVERING SECOND!",
+			"Make sure a teammate is covering the base before throwing."
+		)
 		return
 
 	elif runner_distance <= 0.35:
@@ -152,9 +212,21 @@ func _check_second_base_timing() -> void:
 		play_result.text = "OUT AT SECOND!"
 		$RunnerOnFirst.visible = false
 
+		if runner_movement.is_valid():
+			runner_movement.kill()
+
+		if starting_outs == 2:
+			_finish_play(
+				"THIRD OUT! INNING OVER!",
+				"Great decision! With two outs, one force out ends the inning.",
+				true
+			)
+			return
+
 	play_stage = 2
 	first_button.disabled = false
 
+	_check_for_automatic_finish()
 
 
 func _check_first_base_timing() -> void:
@@ -163,33 +235,89 @@ func _check_first_base_timing() -> void:
 	var batter_distance = $BatterRunner.position.distance_to(first_base)
 	var fielder_distance = $FirstBaseman.position.distance_to(first_base)
 
+	var result = ""
 	var coach_tip = ""
 
 	if fielder_distance > 0.75:
-		play_result.text = "NO FIELDER COVERING FIRST!"
-		coach_tip = "Always make sure a teammate is covering the base before throwing."
+		result = "NO FIELDER COVERING FIRST!"
+		coach_tip = "Make sure a teammate is covering the base before throwing."
 
 	elif batter_distance <= 0.35:
-		play_result.text = "SAFE AT FIRST!"
-
 		if out_at_second:
-			coach_tip = "You got the lead runner! A quicker relay could turn a double play."
+			result = "OUT AT SECOND! SAFE AT FIRST!"
+			coach_tip = "You secured one out. A quicker relay might have completed a double play."
 		else:
-			coach_tip = "Know where you want to throw before the ball is hit. Every second counts!"
+			result = "BOTH RUNNERS SAFE!"
+			coach_tip = "Make your decision before the ball is hit. Every second counts!"
 
 	else:
+		out_at_first = true
 		$BatterRunner.visible = false
 
-		if out_at_second:
-			play_result.text = "DOUBLE PLAY!"
-			coach_tip = "Excellent decision! You used the force at second to create two outs."
+		if batter_movement.is_valid():
+			batter_movement.kill()
+
+		if starting_outs == 2:
+			_finish_play(
+				"THIRD OUT! INNING OVER!",
+				"Great job! You secured the final out of the inning.",
+				true
+			)
+			return
+
+		elif out_at_second:
+			result = "DOUBLE PLAY!"
+			coach_tip = "Excellent decision! You recorded two outs on one play."
+
+			if starting_outs == 1:
+				_finish_play(
+					"DOUBLE PLAY! INNING OVER!",
+					coach_tip,
+					true
+				)
+				return
+
+		elif attempted_second:
+			result = "OUT AT FIRST! SAFE AT SECOND!"
+			coach_tip = "Good recovery! You secured an out after missing the force at second."
+
 		else:
-			play_result.text = "OUT AT FIRST!"
-			coach_tip = "Good job securing an out. Always consider whether a double play is possible."
+			result = "OUT AT FIRST! SAFE AT SECOND!"
+			coach_tip = "Good job securing an out. Consider whether a double play was possible."
+
+	_finish_when_runners_resolved(result, coach_tip)
+
+
+func _finish_when_runners_resolved(result: String, coach_tip: String) -> void:
+	play_stage = 0
+	first_button.disabled = true
+	throw_button.disabled = true
+
+	if not out_at_second and not runner_arrived:
+		await runner_movement.finished
+
+	if not out_at_first and not batter_arrived:
+		await batter_movement.finished
+
+	_finish_play(result, coach_tip)
+
+
+func _finish_play(result: String, coach_tip: String, inning_over: bool = false) -> void:
+	if play_finished:
+		return
+
+	play_finished = true
+	play_stage = 0
 
 	first_button.disabled = true
 	throw_button.disabled = true
-	play_stage = 0
+
+	if inning_over:
+		if runner_movement.is_valid():
+			runner_movement.kill()
+
+		if batter_movement.is_valid():
+			batter_movement.kill()
 
 	play_result.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	play_result.offset_left = 30
@@ -198,8 +326,7 @@ func _check_first_base_timing() -> void:
 	play_result.offset_bottom = 220
 	play_result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
-	
-	play_result.text += "\n\nCOACH'S CORNER\n" + coach_tip
+	play_result.text = result + "\n\nCOACH'S CORNER\n" + coach_tip
 
 	first_button.hide()
 	throw_button.hide()
@@ -207,4 +334,9 @@ func _check_first_base_timing() -> void:
 
 
 func _on_next_play_pressed() -> void:
+	if starting_outs == 2:
+		get_tree().set_meta("starting_outs", 0)
+	else:
+		get_tree().set_meta("starting_outs", 2)
+
 	get_tree().reload_current_scene()
