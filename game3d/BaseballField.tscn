@@ -229,7 +229,7 @@ offset_top = -65.0
 offset_right = 110.0
 grow_horizontal = 2
 grow_vertical = 0
-text = "Next Play
+text = "throw to First
 "
 
 [node name="PlayResult" type="Label" parent="CanvasLayer" unique_id=1538839987]
@@ -238,6 +238,11 @@ offset_top = 40.0
 offset_right = 124.0
 offset_bottom = 63.0
 text = "Test Message"
+
+[node name="Button" type="Button" parent="." unique_id=1141983648]
+visible = false
+offset_right = 8.0
+offset_bottom = 8.0
 
 [connection signal="pressed" from="CanvasLayer/Button" to="." method="_on_button_pressed"]
 [connection signal="pressed" from="CanvasLayer/ThrowFirstButton" to="." method="_on_button_pressed"]
