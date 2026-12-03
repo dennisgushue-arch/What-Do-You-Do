@@ -90,7 +90,7 @@ material_override = SubResource("StandardMaterial3D_ssnnm")
 mesh = SubResource("SphereMesh_erdlc")
 
 [node name="SecondBase" type="MeshInstance3D" parent="." unique_id=1691994484]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.11, -5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.11, -10)
 mesh = SubResource("BaseMesh")
 surface_material_override/0 = SubResource("BaseMat")
 

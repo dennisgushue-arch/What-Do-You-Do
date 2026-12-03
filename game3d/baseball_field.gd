@@ -85,10 +85,14 @@ func _ready() -> void:
 	if not throw_button.pressed.is_connected(_on_button_pressed):
 		throw_button.pressed.connect(_on_button_pressed)
 
-	$Camera3D.rotation_degrees = Vector3(-8, -135, 0)
+	$Camera3D.position = Vector3(0, 14, 24)
+	$Camera3D.fov = 65.0
+	$Camera3D.look_at(to_global(Vector3(0, 0, -1)), Vector3.UP)
 
 	baseball.position = Vector3(0, 0.2, 9)
 	baseball.scale = Vector3(0.3,0.3,0.3)
+	_setup_throw_rings()
+	_setup_scoreboard()
 
 
 	$RunnerOnFirst.visible = has_runner_on_first
@@ -117,11 +121,11 @@ func _ready() -> void:
 		runner_arrived = true
 
 	batter_movement = create_tween()
-	batter_movement.tween_property($BatterRunner, "position", Vector3(10, 0, 0), 4.5)
+	batter_movement.tween_property($BatterRunner, "position", Vector3(10, 0, 0), 5.5)
 	batter_movement.finished.connect(_on_batter_reached_first)
 
 	var cover_movement = create_tween()
-	cover_movement.tween_property($SecondBaseman, "position", Vector3(0, 0, -10), 1.8)
+	cover_movement.tween_property($SecondBaseman, "position", Vector3(0, 0, -10.6), 1.8)
 
 	var first_base_cover = create_tween()
 	first_base_cover.tween_property($FirstBaseman, "position", Vector3(10, 0, 0), 2.2)
@@ -197,7 +201,7 @@ func _on_button_pressed() -> void:
 
 	var throw_animation = create_tween()
 	throw_animation.tween_property(baseball, "position", Vector3(0, 1.2, -10), 1.0)
-	throw_animation.parallel().tween_property($Camera3D, "rotation_degrees:y", -45.0, 0.7)
+	
 	throw_animation.tween_callback(_check_second_base_timing)
 
 
@@ -219,7 +223,7 @@ func _on_first_button_pressed() -> void:
 
 	var throw_animation = create_tween()
 	throw_animation.tween_property(baseball, "position", Vector3(10, 1.2, 0), throw_time)
-	throw_animation.parallel().tween_property($Camera3D, "rotation_degrees:y", -90.0, 0.8)
+	
 	throw_animation.tween_callback(_check_first_base_timing)
 
 
@@ -388,3 +392,154 @@ func _on_next_play_pressed() -> void:
 	var next_scenario = (scenario_index + 1) % 3
 	get_tree().set_meta("scenario_index", next_scenario)
 	get_tree().reload_current_scene()
+	
+	
+func _unhandled_input(event: InputEvent) -> void:
+	if play_finished:
+		return
+
+	if play_stage != 1 and play_stage != 2:
+		return
+
+	var tap_position: Vector2
+
+	if event is InputEventMouseButton:
+		if not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
+			return
+		tap_position = event.position
+
+	elif event is InputEventScreenTouch:
+		if not event.pressed:
+			return
+		tap_position = event.position
+
+	else:
+		return
+
+	var camera: Camera3D = $Camera3D
+
+	var first_base_position = Vector3(10, 0.15, 0)
+	var second_base_position = Vector3(0, 0.15, -10)
+
+	var first_distance: float = INF
+	var second_distance: float = INF
+
+	if not camera.is_position_behind(first_base_position):
+		var first_screen = camera.unproject_position(first_base_position)
+		first_distance = tap_position.distance_to(first_screen)
+
+	if play_stage == 1:
+		if not camera.is_position_behind(second_base_position):
+			var second_screen = camera.unproject_position(second_base_position)
+			second_distance = tap_position.distance_to(second_screen)
+
+	var tap_radius = clampf(get_viewport().get_visible_rect().size.y * 0.08, 40.0, 90.0)
+
+	if first_distance <= tap_radius and first_distance <= second_distance:
+		_on_first_button_pressed()
+		get_viewport().set_input_as_handled()
+
+	elif second_distance <= tap_radius:
+		_on_button_pressed()
+		get_viewport().set_input_as_handled()
+		
+		
+var first_throw_ring: MeshInstance3D
+var second_throw_ring: MeshInstance3D
+
+
+func _create_throw_ring(base_position: Vector3) -> MeshInstance3D:
+	var ring = MeshInstance3D.new()
+	var ring_mesh = TorusMesh.new()
+
+	ring_mesh.inner_radius = 0.85
+	ring_mesh.outer_radius = 1.15
+
+	var ring_material = StandardMaterial3D.new()
+	ring_material.albedo_color = Color(1.0, 0.85, 0.0)
+	ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+	ring.mesh = ring_mesh
+	ring.material_override = ring_material
+
+	add_child(ring)
+	ring.position = base_position
+	ring.visible = false
+
+	return ring
+
+
+func _setup_throw_rings() -> void:
+	first_throw_ring = _create_throw_ring(Vector3(10, 0.3, 0))
+	second_throw_ring = _create_throw_ring(Vector3(0, 0.3, -10))
+
+
+
+func _process(_delta: float) -> void:
+	_update_scoreboard()
+	$CanvasLayer/Button.hide()
+	$CanvasLayer/ThrowFirstButton.hide()
+
+	if first_throw_ring == null or second_throw_ring == null:
+		return
+
+	first_throw_ring.visible = not play_finished and (play_stage == 1 or play_stage == 2)
+	second_throw_ring.visible = not play_finished and play_stage == 1
+	
+	
+var scoreboard: Label
+
+
+func _setup_scoreboard() -> void:
+	scoreboard = Label.new()
+	$CanvasLayer.add_child(scoreboard)
+
+	scoreboard.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	scoreboard.offset_left = -300
+	scoreboard.offset_right = -15
+	scoreboard.offset_top = 15
+	scoreboard.offset_bottom = 125
+
+	scoreboard.add_theme_font_size_override("font_size", 24)
+	scoreboard.add_theme_color_override("font_color", Color.WHITE)
+	scoreboard.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var panel = StyleBoxFlat.new()
+	panel.bg_color = Color(0.04, 0.09, 0.16, 0.95)
+	panel.set_corner_radius_all(12)
+	panel.set_content_margin_all(12)
+	scoreboard.add_theme_stylebox_override("normal", panel)
+
+	_update_scoreboard()
+
+
+func _update_scoreboard() -> void:
+	if scoreboard == null:
+		return
+
+	var total_outs = starting_outs
+
+	if out_at_second:
+		total_outs += 1
+
+	if out_at_first:
+		total_outs += 1
+
+	var bases = ""
+
+	if total_outs < 3:
+		if has_runner_on_first and not out_at_second:
+			if runner_arrived:
+				bases += "2B "
+			else:
+				bases += "1B "
+
+		if batter_arrived and not out_at_first:
+			bases += "1B "
+
+	if bases == "":
+		bases = "EMPTY"
+
+	scoreboard.text = "OUTS: " + str(mini(total_outs, 3))
+	scoreboard.text += "\nBASES: " + bases
+	scoreboard.text += "\nPOSITION: 3B"
