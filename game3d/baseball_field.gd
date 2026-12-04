@@ -86,9 +86,9 @@ func _ready() -> void:
 	if not throw_button.pressed.is_connected(_on_button_pressed):
 		throw_button.pressed.connect(_on_button_pressed)
 
-	$Camera3D.position = Vector3(0, 14, 24)
-	$Camera3D.fov = 65.0
-	$Camera3D.look_at(to_global(Vector3(0, 0, -1)), Vector3.UP)
+	$Camera3D.position = Vector3(0, 24, 34)
+	$Camera3D.fov = 75.0
+	$Camera3D.look_at(to_global(Vector3(0, 0, -9)), Vector3.UP)
 
 	baseball.position = Vector3(0, 0.2, 9)
 	baseball.scale = Vector3(0.3,0.3,0.3)
@@ -96,7 +96,9 @@ func _ready() -> void:
 	_setup_scoreboard()
 	_setup_xp_panel()
 	_setup_team_uniforms()
-
+	_setup_stadium_field()
+	_setup_outfield_stadium()
+	_setup_outfielders()
 
 	$RunnerOnFirst.visible = has_runner_on_first
 
@@ -591,6 +593,7 @@ func _pre_pitch_countdown() -> void:
 
 	ready_button.hide()
 	ready_button.queue_free()
+	await _zoom_to_infield()
 
 	for count in range(3, 0, -1):
 		play_result.text = situation + "\nGET READY: " + str(count)
@@ -775,3 +778,405 @@ func _apply_offensive_uniform(node: Node) -> void:
 
 	for child in node.get_children():
 		_apply_offensive_uniform(child)
+		
+		
+func _setup_stadium_field() -> void:
+	var stadium = Node3D.new()
+	stadium.name = "StadiumDetails"
+	add_child(stadium)
+
+	# Striped grass material
+	var grass_shader = Shader.new()
+	grass_shader.code = """
+shader_type spatial;
+
+varying float field_z;
+
+uniform vec4 dark_grass : source_color =
+	vec4(0.12, 0.40, 0.17, 1.0);
+
+uniform vec4 light_grass : source_color =
+	vec4(0.19, 0.53, 0.24, 1.0);
+
+void vertex() {
+	field_z = (MODEL_MATRIX * vec4(VERTEX, 1.0)).z;
+}
+
+void fragment() {
+	float stripe = mod(floor(field_z / 4.0), 2.0);
+	ALBEDO = mix(dark_grass.rgb, light_grass.rgb, stripe);
+	ROUGHNESS = 1.0;
+}
+"""
+
+	var grass_material = ShaderMaterial.new()
+	grass_material.shader = grass_shader
+	$Grass.material_override = grass_material
+
+	# Improved dirt infield
+	var dirt_mesh = PlaneMesh.new()
+	dirt_mesh.size = Vector2(16.8, 16.8)
+	$DirtInfield.mesh = dirt_mesh
+
+	var dirt_material = StandardMaterial3D.new()
+	dirt_material.albedo_color = Color(0.64, 0.39, 0.22)
+	dirt_material.roughness = 1.0
+
+	$DirtInfield.material_override = dirt_material
+
+	# Grass inside the baseball diamond
+	var inner_grass = MeshInstance3D.new()
+	var inner_mesh = PlaneMesh.new()
+	inner_mesh.size = Vector2(10.6, 10.6)
+
+	inner_grass.mesh = inner_mesh
+	inner_grass.material_override = grass_material
+
+	stadium.add_child(inner_grass)
+
+	inner_grass.position = Vector3(0, 0.045, 0)
+	inner_grass.rotation.y = deg_to_rad(45)
+
+	# Dirt around home plate
+	var home_dirt = MeshInstance3D.new()
+	var home_mesh = CylinderMesh.new()
+
+	home_mesh.top_radius = 2.5
+	home_mesh.bottom_radius = 2.5
+	home_mesh.height = 0.02
+	home_mesh.radial_segments = 48
+
+	home_dirt.mesh = home_mesh
+	home_dirt.material_override = dirt_material
+
+	stadium.add_child(home_dirt)
+	home_dirt.position = Vector3(0, 0.03, 10)
+
+	# White chalk material
+	var chalk = StandardMaterial3D.new()
+	chalk.albedo_color = Color(0.96, 0.96, 0.92)
+	chalk.roughness = 1.0
+
+	# First base foul line
+	_stadium_chalk_line(
+		stadium,
+		Vector2(0, 10),
+		Vector2(35, -25),
+		0.09,
+		chalk
+	)
+
+	# Third base foul line
+	_stadium_chalk_line(
+		stadium,
+		Vector2(0, 10),
+		Vector2(-35, -25),
+		0.09,
+		chalk
+	)
+
+	# Batter's boxes
+	for center_x in [-1.35, 1.35]:
+		var left: float = center_x - 0.58
+		var right: float = center_x + 0.58
+
+		_stadium_chalk_line(
+			stadium, Vector2(left, 8.85),
+			Vector2(left, 11.15), 0.07, chalk
+		)
+
+		_stadium_chalk_line(
+			stadium, Vector2(right, 8.85),
+			Vector2(right, 11.15), 0.07, chalk
+		)
+
+		_stadium_chalk_line(
+			stadium, Vector2(left, 8.85),
+			Vector2(right, 8.85), 0.07, chalk
+		)
+
+		_stadium_chalk_line(
+			stadium, Vector2(left, 11.15),
+			Vector2(right, 11.15), 0.07, chalk
+		)
+
+	# Pitching rubber
+	var rubber = MeshInstance3D.new()
+	var rubber_mesh = BoxMesh.new()
+
+	rubber_mesh.size = Vector3(0.65, 0.04, 0.18)
+
+	rubber.mesh = rubber_mesh
+	rubber.material_override = chalk
+
+	stadium.add_child(rubber)
+	rubber.position = Vector3(0, 0.23, -4)
+
+
+func _stadium_chalk_line(
+	parent: Node3D,
+	start_point: Vector2,
+	end_point: Vector2,
+	line_width: float,
+	mat: Material
+) -> void:
+
+	var line = MeshInstance3D.new()
+	var line_mesh = BoxMesh.new()
+
+	var direction = end_point - start_point
+	var midpoint = (start_point + end_point) / 2.0
+
+	line_mesh.size = Vector3(
+		line_width,
+		0.012,
+		direction.length()
+	)
+
+	line.mesh = line_mesh
+	line.material_override = mat
+
+	parent.add_child(line)
+
+	line.position = Vector3(
+		midpoint.x, 0.07, midpoint.y
+	)
+
+	line.rotation.y = atan2(
+		direction.x, direction.y
+	)
+	
+	
+func _setup_outfield_stadium() -> void:
+	var stadium = $StadiumDetails
+
+	var wall_material = StandardMaterial3D.new()
+	wall_material.albedo_color = Color(0.035, 0.19, 0.12)
+	wall_material.roughness = 0.85
+
+	var yellow_material = StandardMaterial3D.new()
+	yellow_material.albedo_color = Color(0.98, 0.80, 0.08)
+
+	var track_material = StandardMaterial3D.new()
+	track_material.albedo_color = Color(0.49, 0.29, 0.16)
+	track_material.roughness = 1.0
+
+	var radius: float = 49.5
+	var segments: int = 24
+	var wall_height: float = 2.8
+
+	# Build curved outfield wall
+	for i in range(segments):
+		var angle_a = lerpf(
+			-PI / 4.0, PI / 4.0,
+			float(i) / segments
+		)
+
+		var angle_b = lerpf(
+			-PI / 4.0, PI / 4.0,
+			float(i + 1) / segments
+		)
+
+		var point_a = Vector3(
+			sin(angle_a) * radius,
+			0,
+			10 - cos(angle_a) * radius
+		)
+
+		var point_b = Vector3(
+			sin(angle_b) * radius,
+			0,
+			10 - cos(angle_b) * radius
+		)
+
+		var direction = point_b - point_a
+		var center = (point_a + point_b) / 2.0
+		var length = direction.length()
+		var rotation_y = atan2(direction.x, direction.z)
+
+		# Green padded wall
+		_stadium_box(
+			stadium,
+			Vector3(0.35, wall_height, length + 0.08),
+			center + Vector3(0, wall_height / 2.0, 0),
+			rotation_y,
+			wall_material
+		)
+
+		# Yellow protective fence cap
+		_stadium_box(
+			stadium,
+			Vector3(0.45, 0.15, length + 0.08),
+			center + Vector3(0, wall_height + 0.075, 0),
+			rotation_y,
+			yellow_material
+		)
+
+		# Warning track
+		var inward = (
+			Vector3(0, 0, 10) - center
+		).normalized()
+
+		_stadium_box(
+			stadium,
+			Vector3(3.0, 0.025, length + 0.15),
+			center + inward * 1.5 + Vector3(0, 0.025, 0),
+			rotation_y,
+			track_material
+		)
+
+	
+	# Yellow foul poles
+	for side in [-1, 1]:
+		var pole = MeshInstance3D.new()
+		var pole_mesh = CylinderMesh.new()
+
+		pole_mesh.top_radius = 0.22
+		pole_mesh.bottom_radius = 0.22
+		pole_mesh.height = 10.0
+
+		pole.mesh = pole_mesh
+		pole.material_override = yellow_material
+
+		stadium.add_child(pole)
+
+		pole.position = Vector3(
+			side * 35.0, 5.0, -25.0
+		)
+
+
+	# Decorative distance markers
+	for angle in [-0.65, 0.0, 0.65]:
+		var marker = Label3D.new()
+
+		marker.text = "200"
+		marker.font_size = 160
+		marker.pixel_size = 0.008
+		marker.modulate = Color.WHITE
+		marker.outline_size = 5
+		marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+
+		stadium.add_child(marker)
+
+		marker.position = Vector3(
+			sin(angle) * 49.0,
+			1.65,
+			10 - cos(angle) * 49.0
+		)
+
+
+func _stadium_box(
+	parent: Node3D,
+	dimensions: Vector3,
+	location: Vector3,
+	rotation_y: float,
+	mat: Material
+) -> void:
+
+	var object = MeshInstance3D.new()
+	var box_mesh = BoxMesh.new()
+
+	box_mesh.size = dimensions
+
+	object.mesh = box_mesh
+	object.material_override = mat
+
+	parent.add_child(object)
+
+	object.position = location
+	object.rotation.y = rotation_y
+	
+	
+func _setup_outfielders() -> void:
+	_create_outfielder(
+		"LeftFielder",
+		"LF",
+		Vector3(-19, 0, -15)
+	)
+
+	_create_outfielder(
+		"CenterFielder",
+		"CF",
+		Vector3(0, 0, -28)
+	)
+
+	_create_outfielder(
+		"RightFielder",
+		"RF",
+		Vector3(19, 0, -15)
+	)
+
+
+func _create_outfielder(
+	player_name: String,
+	position_name: String,
+	field_position: Vector3
+) -> void:
+
+	var player = Node3D.new()
+	player.name = player_name
+
+	add_child(player)
+	player.position = field_position
+
+	var model = preload("res://BaseballPlayer.glb").instantiate()
+
+	player.add_child(model)
+
+	model.position = Vector3.ZERO
+	model.scale = Vector3(1.5, 1.5, 1.5)
+
+	# Position identifier
+	var position_label = Label3D.new()
+
+	position_label.text = position_name
+	position_label.font_size = 120
+	position_label.pixel_size = 0.008
+	position_label.modulate = Color.WHITE
+	position_label.outline_size = 8
+
+	position_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+
+	player.add_child(position_label)
+
+	position_label.position = Vector3(0, 3.6, 0)
+	
+	
+func _zoom_to_infield() -> void:
+	var camera_tween = create_tween()
+
+	camera_tween.set_trans(Tween.TRANS_SINE)
+	camera_tween.set_ease(Tween.EASE_IN_OUT)
+
+	camera_tween.tween_method(
+		_update_infield_camera,
+		0.0,
+		1.0,
+		0.8
+	)
+
+	await camera_tween.finished
+
+
+func _update_infield_camera(amount: float) -> void:
+	var wide_position = Vector3(0, 24, 34)
+	var close_position = Vector3(0, 14, 24)
+
+	var wide_target = Vector3(0, 0, -9)
+	var close_target = Vector3(0, 0, -1)
+
+	$Camera3D.position = wide_position.lerp(
+		close_position, amount
+	)
+
+	$Camera3D.fov = lerpf(
+		75.0, 65.0, amount
+	)
+
+	var target = wide_target.lerp(
+		close_target, amount
+	)
+
+	$Camera3D.look_at(
+		to_global(target), Vector3.UP
+	)
