@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://d3g6ttyq7gm10"]
 
 [ext_resource type="Script" uid="uid://ckkxgcnm6ksfu" path="res://baseball_field.gd" id="1_la4p8"]
+[ext_resource type="PackedScene" uid="uid://dehho27puid6" path="res://BaseballPlayer.glb" id="2_j5fn3"]
 
 [sub_resource type="PlaneMesh" id="GrassMesh"]
 size = Vector2(100, 100)
@@ -66,6 +67,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 0)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="RunnerOnFirst" unique_id=1249912280]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.16266727, 1.0714929, -0.08659148)
+visible = false
 material_override = SubResource("StandardMaterial3D_la4p8")
 mesh = SubResource("CapsuleMesh_j5fn3")
 
@@ -74,6 +76,9 @@ transform = Transform3D(0.6, 0, 0, 0, 0.6, 0, 0, 0, 0.6, 0, 1.227227, 0)
 material_override = SubResource("StandardMaterial3D_ssnnm")
 mesh = SubResource("SphereMesh_erdlc")
 
+[node name="BaseballPlayer" parent="RunnerOnFirst" unique_id=2001377476 instance=ExtResource("2_j5fn3")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 0, 0, 0)
+
 [node name="BatterRunner" type="MeshInstance3D" parent="." unique_id=1796837798]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 10)
 mesh = SubResource("BaseMesh")
@@ -81,6 +86,7 @@ surface_material_override/0 = SubResource("BaseMat")
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="BatterRunner" unique_id=883384980]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.16266727, 1.0714929, -0.08659148)
+visible = false
 material_override = SubResource("StandardMaterial3D_la4p8")
 mesh = SubResource("CapsuleMesh_j5fn3")
 
@@ -88,6 +94,9 @@ mesh = SubResource("CapsuleMesh_j5fn3")
 transform = Transform3D(0.6, 0, 0, 0, 0.6, 0, 0, 0, 0.6, 0, 1.227227, 0)
 material_override = SubResource("StandardMaterial3D_ssnnm")
 mesh = SubResource("SphereMesh_erdlc")
+
+[node name="BaseballPlayer" parent="BatterRunner" unique_id=1695551381 instance=ExtResource("2_j5fn3")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 0, 0, 0)
 
 [node name="SecondBase" type="MeshInstance3D" parent="." unique_id=1691994484]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.11, -10)
@@ -118,43 +127,58 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -2)
 
 [node name="Body" type="CSGCylinder3D" parent="Shortstop" unique_id=515323739]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+visible = false
 radius = 0.35
 height = 1.3
 
 [node name="Head" type="CSGSphere3D" parent="Shortstop" unique_id=1495265028]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
+visible = false
 radius = 0.3
+
+[node name="BaseballPlayer" parent="Shortstop" unique_id=366059268 instance=ExtResource("2_j5fn3")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 0, 0, 0)
 
 [node name="SecondBaseman" type="Node3D" parent="." unique_id=483397343]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -5)
 
 [node name="Body" type="CSGCylinder3D" parent="SecondBaseman" unique_id=546532949]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+visible = false
 radius = 0.35
 height = 1.3
 
 [node name="Head" type="CSGSphere3D" parent="SecondBaseman" unique_id=1527371538]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
+visible = false
 radius = 0.3
 
-[node name="Label3D" type="Label3D" parent="SecondBaseman" unique_id=1321175883]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 0)
-billboard = 1
-text = "2B
-"
-font_size = 160
+[node name="BaseballPlayer" parent="SecondBaseman" unique_id=970037128 instance=ExtResource("2_j5fn3")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 0, 0, 0)
 
 [node name="ThirdBaseman" type="Node3D" parent="." unique_id=1121018674]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -2)
 
 [node name="Body" type="CSGCylinder3D" parent="ThirdBaseman" unique_id=769534580]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+visible = false
 radius = 0.35
 height = 1.3
 
+[node name="BaseballPlayer" parent="ThirdBaseman" unique_id=1584440378 instance=ExtResource("2_j5fn3")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 0, 0, 0)
+
 [node name="Head" type="CSGSphere3D" parent="ThirdBaseman" unique_id=814905081]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
+visible = false
 radius = 0.3
+
+[node name="Label3D2" type="Label3D" parent="ThirdBaseman/Head" unique_id=1321175883]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0.6500001, -3)
+billboard = 1
+text = "2B
+"
+font_size = 160
 
 [node name="Label3D" type="Label3D" parent="ThirdBaseman" unique_id=216734396]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 0)
@@ -168,12 +192,17 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, -1)
 
 [node name="Body" type="CSGCylinder3D" parent="FirstBaseman" unique_id=1401366262]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+visible = false
 radius = 0.35
 height = 1.3
 
 [node name="Head" type="CSGSphere3D" parent="FirstBaseman" unique_id=1160851065]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
+visible = false
 radius = 0.3
+
+[node name="BaseballPlayer" parent="FirstBaseman" unique_id=1181887505 instance=ExtResource("2_j5fn3")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 0, 0, 0)
 
 [node name="ThirdBasemanOld" type="Node3D" parent="." unique_id=2003488722]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, 0)

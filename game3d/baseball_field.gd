@@ -95,6 +95,7 @@ func _ready() -> void:
 	_setup_throw_rings()
 	_setup_scoreboard()
 	_setup_xp_panel()
+	_setup_team_uniforms()
 
 
 	$RunnerOnFirst.visible = has_runner_on_first
@@ -743,3 +744,34 @@ func _update_xp_panel() -> void:
 		xp_reward_label.text = "UNLOCKED: CUSTOM GLOVE\nNEXT: RARE UNIFORM"
 	else:
 		xp_reward_label.text = "RARE UNIFORM UNLOCKED"
+		
+		
+func _setup_team_uniforms() -> void:
+	for runner in [$RunnerOnFirst, $BatterRunner]:
+		var model = runner.get_node_or_null("BaseballPlayer")
+
+		if model != null:
+			_apply_offensive_uniform(model)
+
+
+func _apply_offensive_uniform(node: Node) -> void:
+	if str(node.name).begins_with("Glove_"):
+		if node is Node3D:
+			node.hide()
+		return
+
+	if node is MeshInstance3D:
+		for surface in range(node.mesh.get_surface_count()) if node.mesh != null else []:
+			var original = node.get_active_material(surface)
+
+			if original is StandardMaterial3D:
+				var color = original.albedo_color
+
+				if color.b > color.r * 1.5 and color.b > color.g * 1.5:
+					var red_material = original.duplicate()
+					red_material.albedo_color = Color(0.8, 0.035, 0.06)
+
+					node.set_surface_override_material(surface, red_material)
+
+	for child in node.get_children():
+		_apply_offensive_uniform(child)
