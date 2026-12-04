@@ -24,6 +24,7 @@ var batter_movement: Tween
 
 
 func _ready() -> void:
+	_load_player_progress()
 	scenario_index = int(get_tree().get_meta("scenario_index", 0))
 	starting_outs = 2 if scenario_index == 0 else 0
 	has_runner_on_first = scenario_index != 2
@@ -93,6 +94,7 @@ func _ready() -> void:
 	baseball.scale = Vector3(0.3,0.3,0.3)
 	_setup_throw_rings()
 	_setup_scoreboard()
+	_setup_xp_panel()
 
 
 	$RunnerOnFirst.visible = has_runner_on_first
@@ -189,11 +191,15 @@ func _check_for_automatic_finish() -> void:
 		)
 
 
+
 func _on_button_pressed() -> void:
 	if play_stage != 1 or play_finished:
 		return
 
 	attempted_second = true
+
+	if first_decision == "":
+		first_decision = "second"
 
 	first_button.disabled = true
 	throw_button.disabled = true
@@ -201,8 +207,10 @@ func _on_button_pressed() -> void:
 
 	var throw_animation = create_tween()
 	throw_animation.tween_property(baseball, "position", Vector3(0, 1.2, -10), 1.0)
-	
+
 	throw_animation.tween_callback(_check_second_base_timing)
+
+
 
 
 func _on_first_button_pressed() -> void:
@@ -211,6 +219,9 @@ func _on_first_button_pressed() -> void:
 
 	if play_stage != 1 and play_stage != 2:
 		return
+
+	if first_decision == "":
+		first_decision = "first"
 
 	var throw_time = 1.2
 
@@ -223,8 +234,9 @@ func _on_first_button_pressed() -> void:
 
 	var throw_animation = create_tween()
 	throw_animation.tween_property(baseball, "position", Vector3(10, 1.2, 0), throw_time)
-	
+
 	throw_animation.tween_callback(_check_first_base_timing)
+
 
 
 func _check_second_base_timing() -> void:
@@ -381,7 +393,15 @@ func _finish_play(result: String, coach_tip: String, inning_over: bool = false) 
 	play_result.offset_bottom = 220
 	play_result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
-	play_result.text = result + "\n\nCOACH'S CORNER\n" + coach_tip
+	
+	var earned_xp = _award_play_xp()
+
+	play_result.text = result
+	play_result.text += "\n+" + str(earned_xp) + " XP"
+	play_result.text += " | LEVEL " + str(_player_level())
+	play_result.text += " | TOTAL XP: " + str(player_xp)
+	play_result.text += "\nCOACH'S CORNER\n" + coach_tip
+
 
 	first_button.hide()
 	throw_button.hide()
@@ -604,3 +624,122 @@ func _move_fielder(delta: float) -> void:
 
 		$ThirdBaseman.position.x = clampf($ThirdBaseman.position.x, -14.0, 14.0)
 		$ThirdBaseman.position.z = clampf($ThirdBaseman.position.z, -14.0, 14.0)
+		
+		
+var player_xp: int = 0
+var first_decision: String = ""
+
+const XP_PER_LEVEL = 500
+const PROGRESS_FILE = "user://player_progress.cfg"
+
+
+func _load_player_progress() -> void:
+	var config = ConfigFile.new()
+
+	if config.load(PROGRESS_FILE) == OK:
+		player_xp = maxi(0, int(config.get_value("player", "xp", 0)))
+
+
+func _save_player_progress() -> void:
+	var config = ConfigFile.new()
+
+	config.set_value("player", "xp", player_xp)
+
+	var error = config.save(PROGRESS_FILE)
+
+	if error != OK:
+		push_warning("Unable to save player progress.")
+
+
+func _player_level() -> int:
+	return floori(float(player_xp) / XP_PER_LEVEL) + 1
+
+
+func _award_play_xp() -> int:
+	var earned_xp: int = 0
+
+	if first_decision == "first":
+		earned_xp = 100
+
+	elif first_decision == "second" and has_runner_on_first:
+		earned_xp = 100
+
+	if out_at_first and out_at_second:
+		earned_xp += 50
+
+	player_xp += earned_xp
+	_save_player_progress()
+	_update_xp_panel()
+
+	return earned_xp
+	
+	
+var xp_level_label: Label
+var xp_progress_bar: ProgressBar
+var xp_reward_label: Label
+
+
+func _setup_xp_panel() -> void:
+	var panel = PanelContainer.new()
+	$CanvasLayer.add_child(panel)
+
+	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	panel.offset_left = -300
+	panel.offset_right = -15
+	panel.offset_top = 140
+	panel.offset_bottom = 265
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var style = StyleBoxFlat.new()
+	style.bg_color = Color(0.04, 0.09, 0.16, 0.95)
+	style.set_corner_radius_all(12)
+	style.set_content_margin_all(12)
+	panel.add_theme_stylebox_override("panel", style)
+
+	var content = VBoxContainer.new()
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(content)
+
+	xp_level_label = Label.new()
+	xp_level_label.add_theme_font_size_override("font_size", 22)
+	xp_level_label.add_theme_color_override("font_color", Color.GOLD)
+	xp_level_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(xp_level_label)
+
+	xp_progress_bar = ProgressBar.new()
+	xp_progress_bar.max_value = XP_PER_LEVEL
+	xp_progress_bar.show_percentage = false
+	xp_progress_bar.custom_minimum_size = Vector2(0, 18)
+	xp_progress_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(xp_progress_bar)
+
+	xp_reward_label = Label.new()
+	xp_reward_label.add_theme_font_size_override("font_size", 16)
+	xp_reward_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(xp_reward_label)
+
+	_update_xp_panel()
+
+
+func _update_xp_panel() -> void:
+	if xp_level_label == null:
+		return
+
+	var level = _player_level()
+	var current_xp = player_xp % XP_PER_LEVEL
+
+	xp_level_label.text = "LEVEL " + str(level)
+	xp_level_label.text += " | " + str(current_xp) + " / 500 XP"
+
+	xp_progress_bar.value = current_xp
+
+	if level == 1:
+		xp_reward_label.text = "NEXT: ALTERNATE UNIFORM"
+	elif level == 2:
+		xp_reward_label.text = "UNLOCKED: ALTERNATE UNIFORM\nNEXT: CUSTOM CAP"
+	elif level == 3:
+		xp_reward_label.text = "UNLOCKED: CUSTOM CAP\nNEXT: CUSTOM GLOVE"
+	elif level == 4:
+		xp_reward_label.text = "UNLOCKED: CUSTOM GLOVE\nNEXT: RARE UNIFORM"
+	else:
+		xp_reward_label.text = "RARE UNIFORM UNLOCKED"
