@@ -102,7 +102,7 @@ func _ready() -> void:
 	else:
 		play_result.text = str(starting_outs) + " OUTS | BASES EMPTY"
 
-	await get_tree().create_timer(3.0).timeout
+	await _pre_pitch_countdown()
 
 	play_result.text = "GROUND BALL TO THIRD!"
 
@@ -476,6 +476,7 @@ func _setup_throw_rings() -> void:
 
 
 func _process(_delta: float) -> void:
+	_move_fielder(_delta)
 	_update_scoreboard()
 	$CanvasLayer/Button.hide()
 	$CanvasLayer/ThrowFirstButton.hide()
@@ -543,3 +544,63 @@ func _update_scoreboard() -> void:
 	scoreboard.text = "OUTS: " + str(mini(total_outs, 3))
 	scoreboard.text += "\nBASES: " + bases
 	scoreboard.text += "\nPOSITION: 3B"
+	
+	
+
+
+func _pre_pitch_countdown() -> void:
+	var situation = play_result.text
+	play_stage = 0
+
+	play_result.text = situation + "\nREAD THE SITUATION"
+
+	var ready_button = Button.new()
+	ready_button.text = "I'M READY - START PLAY"
+	$CanvasLayer.add_child(ready_button)
+
+	ready_button.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	ready_button.offset_left = 20
+	ready_button.offset_right = -20
+	ready_button.offset_top = -120
+	ready_button.offset_bottom = -20
+
+	ready_button.add_theme_font_size_override("font_size", 32)
+
+	await ready_button.pressed
+
+	ready_button.hide()
+	ready_button.queue_free()
+
+	for count in range(3, 0, -1):
+		play_result.text = situation + "\nGET READY: " + str(count)
+		await get_tree().create_timer(1.0).timeout
+
+	play_result.text = "PLAY!"
+	await get_tree().create_timer(0.5).timeout
+	
+	
+var manual_fielding = false
+var fielding_active = false
+var player_speed = 5.0
+
+
+func _move_fielder(delta: float) -> void:
+	if not manual_fielding or not fielding_active:
+		return
+
+	var direction = Vector3.ZERO
+
+	if Input.is_physical_key_pressed(KEY_W):
+		direction.z -= 1
+	if Input.is_physical_key_pressed(KEY_S):
+		direction.z += 1
+	if Input.is_physical_key_pressed(KEY_A):
+		direction.x -= 1
+	if Input.is_physical_key_pressed(KEY_D):
+		direction.x += 1
+
+	if direction.length() > 0:
+		$ThirdBaseman.position += direction.normalized() * player_speed * delta
+
+		$ThirdBaseman.position.x = clampf($ThirdBaseman.position.x, -14.0, 14.0)
+		$ThirdBaseman.position.z = clampf($ThirdBaseman.position.z, -14.0, 14.0)
