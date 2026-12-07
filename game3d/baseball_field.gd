@@ -99,6 +99,14 @@ func _ready() -> void:
 	_setup_stadium_field()
 	_setup_outfield_stadium()
 	_setup_outfielders()
+	_setup_battery()
+	_setup_dugouts()
+	_setup_stadium_seating()
+	_setup_dugouts()
+	_setup_stadium_seating()
+	_setup_electronic_scoreboard()
+	_setup_stadium_environment()
+	
 
 	$RunnerOnFirst.visible = has_runner_on_first
 
@@ -391,7 +399,8 @@ func _finish_play(result: String, coach_tip: String, inning_over: bool = false) 
 
 	play_result.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	play_result.offset_left = 30
-	play_result.offset_right = -30
+	play_result.offset_right = -330
+	play_result.add_theme_font_size_override("font_size", 22)
 	play_result.offset_top = 40
 	play_result.offset_bottom = 220
 	play_result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -501,6 +510,7 @@ func _setup_throw_rings() -> void:
 func _process(_delta: float) -> void:
 	_move_fielder(_delta)
 	_update_scoreboard()
+	_update_stadium_display()
 	$CanvasLayer/Button.hide()
 	$CanvasLayer/ThrowFirstButton.hide()
 
@@ -910,7 +920,7 @@ void fragment() {
 	rubber.material_override = chalk
 
 	stadium.add_child(rubber)
-	rubber.position = Vector3(0, 0.23, -4)
+	rubber.position = Vector3(0, 0.23, $PitchersMound.position.z)
 
 
 func _stadium_chalk_line(
@@ -1180,3 +1190,414 @@ func _update_infield_camera(amount: float) -> void:
 	$Camera3D.look_at(
 		to_global(target), Vector3.UP
 	)
+	
+	
+func _setup_battery() -> void:
+	_create_outfielder(
+		"Pitcher",
+		"P",
+		Vector3(0, 0.21, $PitchersMound.position.z)
+	)
+
+	_create_outfielder(
+		"Catcher",
+		"C",
+		Vector3(0, 0, 12.2)
+	)
+
+	$Catcher.rotation.y = PI
+	var catcher_model = $Catcher.get_child(0) as Node3D
+	catcher_model.scale = Vector3(1.5, 0.95, 1.5)
+	$Catcher.get_child(1).position.y = 2.4
+	
+	
+func _setup_dugouts() -> void:
+	var stadium = $StadiumDetails
+
+	var concrete = StandardMaterial3D.new()
+	concrete.albedo_color = Color(0.48, 0.49, 0.51)
+
+	var metal = StandardMaterial3D.new()
+	metal.albedo_color = Color(0.12, 0.14, 0.17)
+
+	var wood = StandardMaterial3D.new()
+	wood.albedo_color = Color(0.48, 0.29, 0.14)
+
+	for side in [-1, 1]:
+		var dugout = Node3D.new()
+		stadium.add_child(dugout)
+
+		dugout.position = Vector3(side * 14.0, 0, 5)
+		dugout.rotation.y = -side * PI / 4.0
+
+		var team_material = StandardMaterial3D.new()
+
+		if side == -1:
+			team_material.albedo_color = Color(0.04, 0.20, 0.65)
+		else:
+			team_material.albedo_color = Color(0.70, 0.05, 0.08)
+
+		# Concrete floor
+		_stadium_box(
+			dugout,
+			Vector3(3.4, 0.18, 9),
+			Vector3(0, 0.09, 0),
+			0, concrete
+		)
+
+		# Back wall
+		_stadium_box(
+			dugout,
+			Vector3(0.18, 2.5, 9),
+			Vector3(side * 1.6, 1.25, 0),
+			0, concrete
+		)
+
+		# Team-colored roof
+		_stadium_box(
+			dugout,
+			Vector3(3.8, 0.18, 9.4),
+			Vector3(0, 2.8, 0),
+			0, team_material
+		)
+
+		# Roof support posts
+		for post_z in [-4.2, 0.0, 4.2]:
+			_stadium_box(
+				dugout,
+				Vector3(0.14, 2.8, 0.14),
+				Vector3(-side * 1.6, 1.4, post_z),
+				0, metal
+			)
+
+		# Player bench
+		_stadium_box(
+			dugout,
+			Vector3(0.65, 0.12, 7.8),
+			Vector3(side * 1.0, 0.65, 0),
+			0, wood
+		)
+
+		# Bench supports
+		for support_z in [-3.5, 0.0, 3.5]:
+			_stadium_box(
+				dugout,
+				Vector3(0.5, 0.6, 0.15),
+				Vector3(side * 1.0, 0.35, support_z),
+				0, metal
+			)
+			
+			
+func _setup_stadium_seating() -> void:
+	var stadium = $StadiumDetails
+
+	var aluminum = StandardMaterial3D.new()
+	aluminum.albedo_color = Color(0.62, 0.67, 0.72)
+	aluminum.metallic = 0.25
+
+	var support_material = StandardMaterial3D.new()
+	support_material.albedo_color = Color(0.23, 0.26, 0.30)
+
+	var light_material = StandardMaterial3D.new()
+	light_material.albedo_color = Color(1, 0.96, 0.82)
+	light_material.emission_enabled = true
+	light_material.emission = Color(1, 0.96, 0.82)
+	light_material.emission_energy_multiplier = 0.8
+
+	# Bleachers behind both dugouts
+	for side in [-1, 1]:
+		var bleachers = Node3D.new()
+		stadium.add_child(bleachers)
+
+		bleachers.position = Vector3(
+			side * 21.0, 0, 10
+		)
+
+		bleachers.rotation.y = -side * PI / 4.0
+
+		for seat_row in range(6):
+			var row_height = 0.65 + seat_row * 0.65
+			var row_x = side * seat_row * 1.1
+			
+
+			# Raised seating platform
+			_stadium_box(
+				bleachers,
+				Vector3(0.8, row_height, 12),
+				Vector3(row_x, row_height / 2.0, 0),
+				0, support_material
+			)
+
+			# Aluminum bench
+			_stadium_box(
+				bleachers,
+				Vector3(0.65, 0.12, 12),
+				Vector3(row_x, row_height + 0.15, 0),
+				0, aluminum
+			)
+
+			# Bench backrest
+			_stadium_box(
+				bleachers,
+				Vector3(0.12, 0.38, 12),
+				Vector3(
+					row_x + side * 0.3,
+					row_height + 0.38,
+					0
+				),
+				0, aluminum
+			)
+
+	# Four stadium light towers
+	var tower_positions = [
+		Vector3(-22, 0, -34),
+		Vector3(22, 0, -34),
+		Vector3(-18, 0, 14),
+		Vector3(18, 0, 14)
+	]
+	
+
+	for tower_position in tower_positions:
+		var tower = Node3D.new()
+		stadium.add_child(tower)
+
+		tower.position = tower_position
+
+		# Concrete foundation
+		_stadium_box(
+			tower,
+			Vector3(1.4, 0.3, 1.4),
+			Vector3(0, 0.15, 0),
+			0, support_material
+		)
+
+		# Steel tower
+		_stadium_box(
+			tower,
+			Vector3(0.35, 12, 0.35),
+			Vector3(0, 6, 0),
+			0, aluminum
+		)
+
+		# Light fixture housing
+		_stadium_box(
+			tower,
+			Vector3(3.4, 1.5, 0.35),
+			Vector3(0, 12, 0),
+			0, support_material
+		)
+
+		# Individual floodlights
+		for light_row in range(2):
+			for light_column in range(4):
+				_stadium_box(
+					tower,
+					Vector3(0.65, 0.55, 0.12),
+					Vector3(
+						-1.2 + light_column * 0.8,
+						11.65 + light_row * 0.7,
+						0.24
+					),
+					0, light_material
+				)
+
+		tower.look_at(
+			to_global(Vector3(0, 0, 0)),
+			Vector3.UP,
+			true
+		)
+		
+		
+var stadium_display: Label3D
+
+
+func _setup_electronic_scoreboard() -> void:
+	var stadium = $StadiumDetails
+
+	var frame_material = StandardMaterial3D.new()
+	frame_material.albedo_color = Color(0.08, 0.20, 0.13)
+
+	var screen_material = StandardMaterial3D.new()
+	screen_material.albedo_color = Color(0.015, 0.025, 0.02)
+
+	var steel_material = StandardMaterial3D.new()
+	steel_material.albedo_color = Color(0.25, 0.28, 0.30)
+
+	# Scoreboard support columns
+	for side in [-1, 1]:
+		_stadium_box(
+			stadium,
+			Vector3(0.5, 7, 0.5),
+			Vector3(side * 5.0, 3.5, -43),
+			0, steel_material
+		)
+
+	# Outer scoreboard frame
+	_stadium_box(
+		stadium,
+		Vector3(15, 7, 0.6),
+		Vector3(0, 7.5, -43),
+		0, frame_material
+	)
+
+	# Electronic screen
+	_stadium_box(
+		stadium,
+		Vector3(14.3, 6.3, 0.15),
+		Vector3(0, 7.5, -42.62),
+		0, screen_material
+	)
+
+	# Game title
+	var stadium_title = Label3D.new()
+	stadium_title.text = "WHAT DO YOU DO?"
+	stadium_title.font_size = 140
+	stadium_title.pixel_size = 0.009
+	stadium_title.modulate = Color.GOLD
+	stadium_title.no_depth_test = false
+
+	stadium.add_child(stadium_title)
+	stadium_title.position = Vector3(0, 9.6, -42.48)
+
+	# Live scoreboard information
+	stadium_display = Label3D.new()
+	stadium_display.font_size = 120
+	stadium_display.pixel_size = 0.009
+	stadium_display.modulate = Color.WHITE
+	stadium_display.outline_size = 4
+
+	stadium.add_child(stadium_display)
+	stadium_display.position = Vector3(0, 7.1, -42.48)
+
+	_update_stadium_display()
+
+
+func _update_stadium_display() -> void:
+	if stadium_display == null:
+		return
+
+	var total_outs = starting_outs
+
+	if out_at_first:
+		total_outs += 1
+
+	if out_at_second:
+		total_outs += 1
+
+	total_outs = mini(total_outs, 3)
+
+	var display_text = "OUTS: " + str(total_outs)
+	display_text += "\nPOSITION: 3B"
+
+	if total_outs == 3:
+		display_text += "\nINNING OVER"
+
+	if stadium_display.text != display_text:
+		stadium_display.text = display_text
+		
+	
+func _setup_stadium_environment() -> void:
+	var stadium = $StadiumDetails
+
+	# Blue sky
+	var world = WorldEnvironment.new()
+	var environment = Environment.new()
+
+	var sky = Sky.new()
+	var sky_material = ProceduralSkyMaterial.new()
+
+	sky_material.sky_top_color = Color(0.16, 0.44, 0.85)
+	sky_material.sky_horizon_color = Color(0.65, 0.82, 0.96)
+
+	sky_material.ground_bottom_color = Color(0.28, 0.35, 0.25)
+	sky_material.ground_horizon_color = Color(0.65, 0.82, 0.96)
+
+	sky.sky_material = sky_material
+
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.85, 0.90, 1.0)
+	environment.ambient_light_energy = 0.45
+
+	world.environment = environment
+	add_child(world)
+
+	# Surrounding ground
+	var ground_material = StandardMaterial3D.new()
+	ground_material.albedo_color = Color(0.20, 0.35, 0.18)
+
+	var surrounding_ground = MeshInstance3D.new()
+	var ground_mesh = PlaneMesh.new()
+
+	ground_mesh.size = Vector2(300, 300)
+
+	surrounding_ground.mesh = ground_mesh
+	surrounding_ground.material_override = ground_material
+
+	stadium.add_child(surrounding_ground)
+	surrounding_ground.position.y = -0.08
+
+	# Distant mountains
+	var mountain_material = StandardMaterial3D.new()
+	mountain_material.albedo_color = Color(0.32, 0.43, 0.47)
+
+	var rng = RandomNumberGenerator.new()
+	rng.seed = 48
+
+	for i in range(12):
+		var mountain = MeshInstance3D.new()
+		var mountain_mesh = SphereMesh.new()
+
+		mountain.mesh = mountain_mesh
+		mountain.material_override = mountain_material
+
+		stadium.add_child(mountain)
+
+		mountain.position = Vector3(
+			-110 + i * 20,
+			-3,
+			-110
+		)
+
+		mountain.scale = Vector3(
+			rng.randf_range(20, 32),
+			rng.randf_range(15, 30),
+			rng.randf_range(18, 28)
+		)
+
+	# Trees behind the outfield
+	var trunk_material = StandardMaterial3D.new()
+	trunk_material.albedo_color = Color(0.30, 0.17, 0.08)
+
+	var leaf_material = StandardMaterial3D.new()
+	leaf_material.albedo_color = Color(0.08, 0.32, 0.12)
+
+	for i in range(18):
+		var tree_x = -60.0 + i * 7.0
+		var tree_z = rng.randf_range(-65, -52)
+
+		_stadium_box(
+			stadium,
+			Vector3(0.45, 3.5, 0.45),
+			Vector3(tree_x, 1.75, tree_z),
+			0,
+			trunk_material
+		)
+
+		var leaves = MeshInstance3D.new()
+		var leaf_mesh = SphereMesh.new()
+
+		leaf_mesh.radial_segments = 12
+		leaf_mesh.rings = 6
+
+		leaves.mesh = leaf_mesh
+		leaves.material_override = leaf_material
+
+		stadium.add_child(leaves)
+
+		leaves.position = Vector3(
+			tree_x, 4.5, tree_z
+		)
+
+		leaves.scale = Vector3(4, 6, 4)
