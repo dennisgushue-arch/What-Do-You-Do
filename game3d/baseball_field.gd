@@ -96,6 +96,8 @@ func _ready() -> void:
 	_setup_scoreboard()
 	_setup_xp_panel()
 	_setup_team_uniforms()
+	_setup_animated_third_baseman()
+	_setup_animated_runners()
 	_setup_stadium_field()
 	_setup_outfield_stadium()
 	_setup_outfielders()
@@ -117,7 +119,9 @@ func _ready() -> void:
 
 	await _pre_pitch_countdown()
 
+	
 	play_result.text = "GROUND BALL TO THIRD!"
+	_play_third_base_animation("Run_In_Place", true)
 
 	var third_base_movement = create_tween()
 	third_base_movement.tween_property($ThirdBaseman, "position", Vector3(-9.5, 0, 0.5), 1.8)
@@ -126,16 +130,25 @@ func _ready() -> void:
 	movement.tween_property(baseball, "position", Vector3(-9, 0.2, 0.5), 2.0)
 	movement.tween_callback(_ball_reached_third)
 
+	get_tree().create_timer(1.8).timeout.connect(
+		func(): _play_third_base_animation("Field_Ground_Ball")
+	)
+
+
+	
 	if has_runner_on_first:
+		_start_runner_animation($RunnerOnFirst, Vector3(0, 0, -10))
 		runner_movement = create_tween()
 		runner_movement.tween_property($RunnerOnFirst, "position", Vector3(0, 0, -10), 3.8)
 		runner_movement.finished.connect(_on_runner_reached_second)
 	else:
 		runner_arrived = true
 
+	_start_runner_animation($BatterRunner, Vector3(10, 0, 0))
 	batter_movement = create_tween()
 	batter_movement.tween_property($BatterRunner, "position", Vector3(10, 0, 0), 5.5)
 	batter_movement.finished.connect(_on_batter_reached_first)
+
 
 	var cover_movement = create_tween()
 	cover_movement.tween_property($SecondBaseman, "position", Vector3(0, 0, -10.6), 1.8)
@@ -144,22 +157,27 @@ func _ready() -> void:
 	first_base_cover.tween_property($FirstBaseman, "position", Vector3(10, 0, 0), 2.2)
 
 
+
+
 func _ball_reached_third() -> void:
 	baseball.position = $ThirdBaseman.position + Vector3(0.5, 1.2, 0)
 
 	play_stage = 1
 	throw_button.disabled = false
 	first_button.disabled = false
-
 	play_result.text = "BALL FIELDED! WHAT DO YOU DO?"
 
 
+
+
 func _on_runner_reached_second() -> void:
+	_stop_runner_animation($RunnerOnFirst)
 	runner_arrived = true
 	_check_for_automatic_finish()
 
 
 func _on_batter_reached_first() -> void:
+	_stop_runner_animation($BatterRunner)
 	batter_arrived = true
 	_check_for_automatic_finish()
 
@@ -216,10 +234,14 @@ func _on_button_pressed() -> void:
 	throw_button.disabled = true
 	play_stage = 0
 
-	var throw_animation = create_tween()
-	throw_animation.tween_property(baseball, "position", Vector3(0, 1.2, -10), 1.0)
+	
+	var windup = _animate_third_base_throw(Vector3(0, 0, -10))
 
+	var throw_animation = create_tween()
+	throw_animation.tween_interval(windup)
+	throw_animation.tween_property(baseball, "position", Vector3(0, 1.2, -10), 1.0 - windup)
 	throw_animation.tween_callback(_check_second_base_timing)
+
 
 
 
@@ -234,19 +256,24 @@ func _on_first_button_pressed() -> void:
 	if first_decision == "":
 		first_decision = "first"
 
+	
 	var throw_time = 1.2
+	var windup = 0.0
 
 	if play_stage == 2:
 		throw_time = 0.8
+	else:
+		windup = _animate_third_base_throw(Vector3(10, 0, 0))
 
 	first_button.disabled = true
 	throw_button.disabled = true
 	play_stage = 0
 
 	var throw_animation = create_tween()
-	throw_animation.tween_property(baseball, "position", Vector3(10, 1.2, 0), throw_time)
-
+	throw_animation.tween_interval(windup)
+	throw_animation.tween_property(baseball, "position", Vector3(10, 1.2, 0), throw_time - windup)
 	throw_animation.tween_callback(_check_first_base_timing)
+
 
 
 
@@ -1601,3 +1628,227 @@ func _setup_stadium_environment() -> void:
 		)
 
 		leaves.scale = Vector3(4, 6, 4)
+		
+		
+var third_base_animator: AnimationPlayer
+
+
+func _setup_animated_third_baseman() -> void:
+	var old_model = $ThirdBaseman.get_node_or_null(
+		"BaseballPlayer"
+	) as Node3D
+
+	if old_model == null:
+		push_warning("Original player model not found.")
+		return
+
+	var animated_model = preload(
+		"res://BaseballPlayer_Animated.glb"
+	).instantiate() as Node3D
+
+	animated_model.name = "AnimatedPlayer"
+
+	$ThirdBaseman.add_child(animated_model)
+
+	animated_model.transform = old_model.transform
+
+	var animators = animated_model.find_children(
+		"*", "AnimationPlayer", true, false
+	)
+
+	if animators.is_empty():
+		push_warning("AnimationPlayer not found.")
+		animated_model.queue_free()
+		return
+
+	third_base_animator = animators[0] as AnimationPlayer
+
+	var required = [
+		"Defensive_Ready",
+		"Run_In_Place",
+		"Field_Ground_Ball",
+		"Throw_Overhand"
+	]
+
+	for animation_name in required:
+		if not third_base_animator.has_animation(animation_name):
+			push_warning("Missing animation: " + animation_name)
+			third_base_animator = null
+			animated_model.queue_free()
+			return
+
+	old_model.hide()
+
+	_play_third_base_animation("Defensive_Ready", true)
+
+
+func _play_third_base_animation(
+	animation_name: String,
+	looping: bool = false
+) -> void:
+
+	if third_base_animator == null:
+		return
+
+	if not third_base_animator.has_animation(animation_name):
+		return
+
+	var animation = third_base_animator.get_animation(
+		animation_name
+	)
+
+	if looping:
+		animation.loop_mode = Animation.LOOP_LINEAR
+	else:
+		animation.loop_mode = Animation.LOOP_NONE
+
+
+	var animation_speed: float = 1.0
+
+	if animation_name == "Field_Ground_Ball":
+		animation_speed = 2.5
+
+	third_base_animator.play(animation_name, 0.05, animation_speed)
+	
+	
+func _animate_third_base_throw(target: Vector3) -> float:
+	if third_base_animator == null:
+		return 0.0
+
+	var model = $ThirdBaseman.get_node_or_null("AnimatedPlayer") as Node3D
+
+	if model != null:
+		var direction_target = to_global(target)
+		direction_target.y = model.global_position.y
+
+		model.look_at(direction_target, Vector3.UP, true)
+
+	third_base_animator.play("Throw_Overhand", 0.04, 3.0)
+
+	return 0.22
+	
+	
+var runner_animators: Dictionary = {}
+
+
+func _setup_animated_runners() -> void:
+	for runner in [$RunnerOnFirst, $BatterRunner]:
+
+		var old_model = runner.get_node_or_null("BaseballPlayer") as Node3D
+
+		if old_model == null:
+			continue
+
+		var model = preload("res://BaseballPlayer_Animated.glb").instantiate() as Node3D
+
+		model.name = "AnimatedRunner"
+		runner.add_child(model)
+		model.transform = old_model.transform
+
+		var animators = model.find_children(
+			"*", "AnimationPlayer", true, false
+		)
+
+		if animators.is_empty():
+			model.queue_free()
+			continue
+
+		var animator = animators[0] as AnimationPlayer
+
+		if not animator.has_animation("Run_In_Place"):
+			model.queue_free()
+			continue
+
+		_apply_offensive_uniform(model)
+
+		animator.get_animation("Run_In_Place").loop_mode = Animation.LOOP_LINEAR
+
+		runner_animators[runner.name] = animator
+
+		old_model.hide()
+
+
+func _start_runner_animation(runner: Node3D, target: Vector3) -> void:
+	if not runner_animators.has(runner.name):
+		return
+
+	var model = runner.get_node_or_null("AnimatedRunner") as Node3D
+
+	if model != null:
+		var destination = to_global(target)
+		destination.y = model.global_position.y
+
+		model.look_at(destination, Vector3.UP, true)
+
+	var animator = runner_animators[runner.name] as AnimationPlayer
+
+	animator.play("Run_In_Place", 0.08, 1.5)
+
+
+func _stop_runner_animation(runner: Node3D) -> void:
+	if runner_animators.has(runner.name):
+		var animator = runner_animators[runner.name] as AnimationPlayer
+		animator.pause()
+		
+		
+var second_base_animator: AnimationPlayer
+
+
+func _setup_animated_second_baseman() -> void:
+	var old_model = $SecondBaseman.get_node_or_null("BaseballPlayer") as Node3D
+
+	if old_model == null:
+		return
+
+	var model = preload("res://BaseballPlayer_Animated.glb").instantiate() as Node3D
+
+	model.name = "AnimatedPlayer"
+
+	$SecondBaseman.add_child(model)
+	model.transform = old_model.transform
+
+	var animators = model.find_children(
+		"*", "AnimationPlayer", true, false
+	)
+
+	if animators.is_empty():
+		model.queue_free()
+		return
+
+	var animator = animators[0] as AnimationPlayer
+
+	if not animator.has_animation("Throw_Overhand"):
+		model.queue_free()
+		return
+
+	second_base_animator = animator
+
+	old_model.hide()
+
+	if animator.has_animation("Defensive_Ready"):
+		animator.get_animation("Defensive_Ready").loop_mode = Animation.LOOP_LINEAR
+		animator.play("Defensive_Ready")
+
+
+func _animate_second_base_relay() -> float:
+	if second_base_animator == null:
+		return 0.0
+
+	var model = $SecondBaseman.get_node_or_null("AnimatedPlayer") as Node3D
+
+	if model != null:
+		var target = to_global(Vector3(10, 0, 0))
+		target.y = model.global_position.y
+
+		model.look_at(target, Vector3.UP, true)
+
+	second_base_animator.get_animation("Throw_Overhand").loop_mode = Animation.LOOP_NONE
+
+	second_base_animator.play("Throw_Overhand", 0.04, 3.0)
+
+	return 0.22
+
+
+
+
+	
